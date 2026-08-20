@@ -1,0 +1,26 @@
+#!/bin/sh
+# Associe uniquement le curseur du stylet Huion "(0)" a l'ecran configure.
+# Attend que X et le peripherique soient disponibles, applique le mapping une fois,
+# puis quitte. Ce script n'est pas un watcher resident.
+
+OUTPUT="@KAMVAS_OUTPUT@"
+MAX_ATTEMPTS=@MAX_ATTEMPTS@
+
+attempt=0
+while [ "$attempt" -lt "$MAX_ATTEMPTS" ]; do
+  pen=$(xinput list --name-only 2>/dev/null \
+    | grep -i huion \
+    | grep -F '(0)' \
+    | head -n 1)
+
+  if [ -n "$pen" ] && xrandr --query 2>/dev/null | grep -q "^$OUTPUT connected"; then
+    exec xinput map-to-output "$pen" "$OUTPUT"
+  fi
+
+  attempt=$((attempt + 1))
+  sleep 2
+done
+
+printf 'Huion: stylet (0) ou sortie %s introuvable apres %s secondes\n' \
+  "$OUTPUT" "$((MAX_ATTEMPTS * 2))" >&2
+exit 1
